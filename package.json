@@ -23,13 +23,11 @@
   },
   "ava": {
     "extensions": [
-      "js"
+      "js",
+      "mjs"
     ],
     "files": [
-      "src/test/**/*.js"
-    ],
-    "require": [
-      "esm"
+      "src/test/**/*.{js,mjs}"
     ]
   },
   "files": [

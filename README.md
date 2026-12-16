@@ -91,6 +91,8 @@ You can query <https://streaming.media.ccc.de/streams/v2.json> to find out which
 #### Preferred audio track
 Set `preferredAudioLanguage` to an audio language or track identifier offered by the stream, for example `translated` or `translated2`. If it is unavailable, the player keeps the default track. Viewers can still select another track in the player.
 
+The `audio_track_selector` core plugin also exposes `selectAudioTrack(channel, language)`. The zero-based channel selects a track in stream order; if it is absent or out of range, the language is used instead. The selection is applied when tracks become available. Calling it again changes the selection without reloading the player.
+
 #### Lecture sources
 Add ```vocLecture: "$slug"``` to play a lecture from media.ccc.de with the slug $slug.
 

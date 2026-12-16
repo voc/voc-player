@@ -7,6 +7,7 @@ import {
 } from "@clappr/core";
 import pluginHtml from "./audioTrackSelector.html?raw";
 import pluginStyle from "./audioTrackSelector.scss?inline";
+import { findPreferredTrack, trackLabel } from "./audioTrackSelection.mjs";
 
 export default class AudioTrackSelector extends UICorePlugin {
   static get version() {
@@ -135,11 +136,8 @@ export default class AudioTrackSelector extends UICorePlugin {
 
       // hlsjs playback
     } else if (this.playback._hls) {
-      // hlsjs may have multiple audiotracks with the same language
-      // this will just switch to the first one
-      const track = this.playback._hls.audioTracks.find(
-        (track) => track.lang == language || track.name === language
-      );
+      const tracks = this.playback._hls.audioTracks;
+      const track = tracks.find((track) => trackLabel(track, tracks) === language);
       if (!track) return;
 
       this.playback._hls.audioTrack = track.id;
@@ -148,15 +146,45 @@ export default class AudioTrackSelector extends UICorePlugin {
 
       // html5 track change
     } else if (this.playback.el.audioTracks) {
-      // also just selects the first track matching the label
       const audioTracks = [...this.playback.el.audioTracks];
-      const track = audioTracks.find(
-        (track) => track.language == language || track.label === language
-      );
+      const track = audioTracks.find((track) => trackLabel(track, audioTracks) === language);
       if (!track) return;
 
       track.enabled = true;
       this.activeLanguage = language;
+      this._highlightCurrentElement();
+    }
+  }
+
+  selectAudioTrack(channel, language) {
+    this.trackPreference = { channel, language };
+    this.preferredLanguageApplied = false;
+    this._applyPreferredTrack();
+  }
+
+  _applyPreferredTrack() {
+    if (this.preferredLanguageApplied) return;
+
+    const preference = this.trackPreference || {
+      language: this.core.options.preferredAudioLanguage,
+    };
+    const playback = this.playback;
+    const tracks = playback._hls ? playback._hls.audioTracks
+      : playback.audioLanguages ? Array.from(playback.audioLanguages)
+      : playback.el?.audioTracks ? Array.from(playback.el.audioTracks) : [];
+    const track = findPreferredTrack(tracks, preference);
+    if (!track) return;
+
+    this.preferredLanguageApplied = true;
+    if (playback._hls) {
+      playback._hls.audioTrack = track.id;
+      this.activeLanguage = trackLabel(track, tracks);
+      this._highlightCurrentElement();
+    } else if (playback.selectAudioLanguage) {
+      this._setLanguage(track);
+    } else {
+      track.enabled = true;
+      this.activeLanguage = trackLabel(track, tracks);
       this._highlightCurrentElement();
     }
   }
@@ -173,10 +201,10 @@ export default class AudioTrackSelector extends UICorePlugin {
       const current = audioTracks.find((track) => track.id == currentId);
 
       this.languages = new Set(
-        audioTracks.map((track) => track.lang || track.name)
+        audioTracks.map((track) => trackLabel(track, audioTracks))
       );
       if (current) {
-        this.activeLanguage = current.lang || current.name;
+        this.activeLanguage = trackLabel(current, audioTracks);
       }
 
       // native playback
@@ -185,18 +213,14 @@ export default class AudioTrackSelector extends UICorePlugin {
       const current = audioTracks.find((track) => track.enabled);
 
       this.languages = new Set(
-        audioTracks.map((track) => track.language || track.label)
+        audioTracks.map((track) => trackLabel(track, audioTracks))
       );
       if (current) {
-        this.activeLanguage = current.language || current.label;
+        this.activeLanguage = trackLabel(current, audioTracks);
       }
     }
 
-    const preferred = this.core.options.preferredAudioLanguage;
-    if (!this.preferredLanguageApplied && preferred && this.languages?.has(preferred)) {
-      this.preferredLanguageApplied = true;
-      this._setLanguage(preferred);
-    }
+    this._applyPreferredTrack();
     this.render();
   }
 
