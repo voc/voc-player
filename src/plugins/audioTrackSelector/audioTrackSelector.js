@@ -90,6 +90,7 @@ export default class AudioTrackSelector extends UICorePlugin {
   }
 
   reload() {
+    this.preferredLanguageApplied = false;
     this.stopListening();
     this.bindEvents();
     this.bindPlaybackEvents();
@@ -191,6 +192,11 @@ export default class AudioTrackSelector extends UICorePlugin {
       }
     }
 
+    const preferred = this.core.options.preferredAudioLanguage;
+    if (!this.preferredLanguageApplied && preferred && this.languages?.has(preferred)) {
+      this.preferredLanguageApplied = true;
+      this._setLanguage(preferred);
+    }
     this.render();
   }
 
@@ -199,6 +205,7 @@ export default class AudioTrackSelector extends UICorePlugin {
     event.stopPropagation();
 
     const selected = event.target.dataset.audioTrackSelectorLang;
+    this.preferredLanguageApplied = true;
 
     if (this.activeLanguage == selected) return false;
     this._setLanguage(selected);

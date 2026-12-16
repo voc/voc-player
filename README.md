@@ -88,6 +88,9 @@ Add ```vocStream: "$stream"``` to play a C3VOC livestream with name $stream.
 
 You can query <https://streaming.media.ccc.de/streams/v2.json> to find out which stream name a conference room may be using.
 
+#### Preferred audio track
+Set `preferredAudioLanguage` to an audio language or track identifier offered by the stream, for example `translated` or `translated2`. If it is unavailable, the player keeps the default track. Viewers can still select another track in the player.
+
 #### Lecture sources
 Add ```vocLecture: "$slug"``` to play a lecture from media.ccc.de with the slug $slug.
 
