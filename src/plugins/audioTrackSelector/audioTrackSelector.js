@@ -156,8 +156,21 @@ export default class AudioTrackSelector extends UICorePlugin {
     }
   }
 
-  selectAudioTrack(channel, language) {
-    this.trackPreference = { channel, language };
+  // Selects the audio track at the zero-based index in stream order. If the
+  // stream has no track at that index, the track matching fallbackLanguage is
+  // used. Applied once tracks are known.
+  selectAudioTrackIndex(index, fallbackLanguage) {
+    this._selectTrack({ channel: index, language: fallbackLanguage });
+  }
+
+  // Selects the first audio track whose language or name matches. Applied
+  // once tracks are known.
+  selectAudioTrackLanguage(language) {
+    this._selectTrack({ language });
+  }
+
+  _selectTrack(preference) {
+    this.trackPreference = preference;
     this.preferredLanguageApplied = false;
     this._applyPreferredTrack();
   }
